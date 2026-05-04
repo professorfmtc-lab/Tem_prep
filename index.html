@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temperatura e Precipitação</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Raleway:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #1a6fb5;
+    --sky-light: #5baee8;
+    --sky-pale: #ddf0ff;
+    --cloud: #f0f8ff;
+    --sun: #f5a623;
+    --green: #27ae60;
+    --red: #e74c3c;
+    --gray: #7f8c8d;
+    --dark: #1a2a3a;
+    --card-bg: #ffffff;
+    --border: #c8e0f5;
+    --slide-bg: #2c3e50;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(160deg, #e8f4ff 0%, #d0ebff 50%, #b8dff5 100%);
+    min-height: 100vh;
+    color: var(--dark);
+  }
+
+  /* ---- HEADER ---- */
+  header {
+    background: linear-gradient(135deg, #1a6fb5, #0d4f8a);
+    color: white;
+    padding: 24px 32px 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    box-shadow: 0 4px 20px rgba(26,111,181,0.4);
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: '☁️ 🌤️ ⛅';
+    position: absolute; right: 40px; top: 50%; transform: translateY(-50%);
+    font-size: 2rem; opacity: 0.3;
+    letter-spacing: 10px;
+  }
+  header .icon { font-size: 2.8rem; }
+  header h1 { font-family: 'Raleway', sans-serif; font-size: 1.7rem; font-weight: 900; }
+  header p { font-size: 0.9rem; opacity: 0.85; margin-top: 2px; }
+  .timer-bar {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 12px;
+    padding: 8px 20px;
+    text-align: center;
+    min-width: 110px;
+  }
+  .timer-bar .t-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; }
+  .timer-bar .t-count { font-size: 1.8rem; font-weight: 900; font-family: 'Raleway', sans-serif; }
+
+  /* ---- SLIDES E VÍDEO ---- */
+  .module-section { max-width: 860px; margin: 24px auto; padding: 0 20px; }
+  .slide-container { background: var(--card-bg); border-radius: 20px; border: 2px solid var(--border); padding: 20px; text-align: center; box-shadow: 0 6px 30px rgba(26,111,181,0.12); }
+  .slide-viewer { background-color: var(--slide-bg); background-image: radial-gradient(circle, #34495e, #2c3e50); border-radius: 12px; height: 480px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 4px solid #222; margin-bottom: 15px; }
+  .slide-viewer img { max-width: 100%; max-height: 100%; display: none; object-fit: contain; }
+  .slide-viewer img.active { display: block; }
+  video { width: 100%; border-radius: 15px; background: #000; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+  .btn-nav-media { padding: 10px 25px; background: var(--sky); color: white; border: none; border-radius: 25px; font-weight: 800; cursor: pointer; transition: 0.3s; }
+  .btn-nav-media:hover { background: var(--sky-light); }
+  .btn-nav-media:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* ---- PROGRESSO EXERCÍCIO ---- */
+  .progress-track { background: var(--sky); padding: 10px 32px; display: flex; align-items: center; gap: 12px; }
+  .progress-steps { display: flex; gap: 6px; flex: 1; }
+  .step-dot { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.3); transition: background 0.4s; }
+  .step-dot.done { background: var(--sun); }
+  .step-dot.active { background: white; }
+  .progress-label { color: white; font-size: 0.8rem; font-weight: 700; min-width: 60px; text-align: right; }
+
+  /* ---- MAIN CARDS ---- */
+  main { max-width: 860px; margin: 0 auto; padding: 30px 20px 60px; }
+  .section-card { background: var(--card-bg); border-radius: 20px; box-shadow: 0 6px 30px rgba(26,111,181,0.12); border: 2px solid var(--border); padding: 30px 32px; margin-bottom: 24px; display: none; animation: fadeSlide 0.45s ease; }
+  .section-card.active { display: block; }
+  @keyframes fadeSlide { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .section-num { display: inline-block; background: var(--sky); color: white; font-weight: 800; font-size: 0.75rem; padding: 3px 12px; border-radius: 20px; text-transform: uppercase; margin-bottom: 10px; }
+  
+  .mc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mc-btn { background: var(--cloud); border: 2px solid var(--border); border-radius: 12px; padding: 12px 16px; font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-align: left; transition: all 0.2s; }
+  .mc-btn:hover { background: var(--sky-pale); }
+  .mc-btn.correct { background: #d4f5e0; border-color: var(--green); color: var(--green); }
+  .mc-btn.wrong { background: #fde8e6; border-color: var(--red); color: var(--red); }
+  
+  .blank { border: none; border-bottom: 3px solid var(--sky); background: var(--sky-pale); padding: 4px 10px; font-weight: 700; color: var(--sky); width: 160px; text-align: center; border-radius: 6px 6px 0 0; }
+  .fill-sentence { font-size: 1rem; font-weight: 600; line-height: 2.2; margin-bottom: 16px; }
+
+  .drag-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .drag-chips-pool { background: var(--sky-pale); border: 2px dashed var(--sky-light); border-radius: 14px; padding: 14px; min-height: 80px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .drag-chip { background: white; border: 2px solid var(--sky-light); border-radius: 20px; padding: 6px 14px; font-size: 0.85rem; font-weight: 700; color: var(--sky); cursor: grab; }
+  .drag-zone { flex: 1; border: 2px dashed var(--border); border-radius: 10px; padding: 8px 12px; min-height: 42px; background: var(--cloud); display: flex; flex-wrap: wrap; gap: 6px; }
+  .drag-zone.correct-zone { border-color: var(--green); background: #d4f5e0; }
+  .drag-zone.wrong-zone { border-color: var(--red); background: #fde8e6; }
+
+  .match-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .match-item { border: 2px solid var(--border); border-radius: 10px; padding: 10px 14px; background: var(--cloud); cursor: pointer; margin-bottom: 8px; font-size: 0.88rem; transition: 0.2s; }
+  .match-item.selected { background: var(--sky-pale); border-color: var(--sky); }
+  .match-item.matched-ok { background: #d4f5e0; border-color: var(--green); color: var(--green); cursor: default; }
+  .match-item.matched-err { border-color: var(--red); background: #fde8e6; animation: shake 0.3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+  .btn-check { background: var(--sky); color: white; padding: 11px 28px; border-radius: 30px; border: none; font-weight: 800; cursor: pointer; }
+  .btn-next-ex { background: var(--sun); color: white; padding: 11px 28px; border-radius: 30px; border: none; font-weight: 800; cursor: pointer; }
+  .btn:disabled { opacity: 0.5; }
+
+  #score-screen { text-align: center; padding: 40px 20px; display: none; }
+  .score-circle { width: 150px; height: 150px; border-radius: 50%; background: linear-gradient(135deg, var(--sky), var(--sky-light)); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 24px; color: white; box-shadow: 0 10px 40px rgba(26,111,181,0.35); }
+  .score-circle .big { font-size: 3rem; font-weight: 900; }
+
+  .lat-visual { background: linear-gradient(to right, #e8f4ff, #ddf0ff); border: 2px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 20px; }
+  .lat-bar { display: flex; height: 36px; border-radius: 8px; overflow: hidden; border: 1.5px solid var(--border); }
+  .lat-seg { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 800; color: white; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🌤️</div>
+  <div>
+    <h1>Temperatura e Precipitação</h1>
+    <p>Francisco Cavaco · Slides, Vídeo e Exercícios</p>
+  </div>
+  <div class="timer-bar">
+    <div class="t-count" id="timer">20:00</div>
+  </div>
+</header>
+
+<section class="module-section">
+    <div class="slide-container">
+        <h2 style="color:var(--sky); margin-bottom:15px; font-family:'Raleway';">📚 Apresentação de Diapositivos</h2>
+        <div class="slide-viewer">
+            <img id="s1" src="Diapositivo1.JPG" class="active">
+            <img id="s2" src="Diapositivo2.JPG">
+            <img id="s3" src="Diapositivo3.JPG">
+            <img id="s4" src="Diapositivo4.JPG">
+            <img id="s5" src="Diapositivo5.JPG">
+            <img id="s6" src="Diapositivo6.JPG">
+            <img id="s7" src="Diapositivo7.JPG">
+            <img id="s8" src="Diapositivo8.JPG">
+            <img id="s9" src="Diapositivo9.jpg">
+        </div>
+        <div style="display:flex; justify-content:center; gap:20px; align-items:center;">
+            <button class="btn-nav-media" id="btnPrevS" onclick="navS(-1)" disabled>❮ Voltar</button>
+            <span id="slideInd" style="font-weight:800; color:var(--sky);">Slide 1 / 9</span>
+            <button class="btn-nav-media" id="btnNextS" onclick="navS(1)">Avançar ❯</button>
+        </div>
+    </div>
+</section>
+
+<section class="module-section">
+    <div class="slide-container">
+        <h2 style="color:var(--sky); margin-bottom:15px; font-family:'Raleway';">🎥 Vídeo da Aula</h2>
+        <video controls><source src="0504.mp4" type="video/mp4"></video>
+    </div>
+</section>
+
+<div class="progress-track">
+  <div class="progress-steps">
+    <div class="step-dot active" id="dot-0"></div>
+    <div class="step-dot" id="dot-1"></div>
+    <div class="step-dot" id="dot-2"></div>
+    <div class="step-dot" id="dot-3"></div>
+    <div class="step-dot" id="dot-4"></div>
+    <div class="step-dot" id="dot-5"></div>
+  </div>
+  <div class="progress-label" id="prog-label">1 / 6</div>
+</div>
+
+<main>
+  <div class="section-card active" id="sec-0">
+    <span class="section-num">Secção 1 de 6</span>
+    <h2>Escolha Múltipla — Conceitos</h2>
+    <div class="mc-block">
+      <p class="mc-question">1. Qual a principal diferença entre Estado do Tempo e Clima?</p>
+      <div class="mc-grid" id="mc1">
+        <button class="mc-btn" onclick="checkMC(this,'mc1','a')">a) O estado do tempo é estável.</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc1','b')">b) O estado do tempo é momentâneo; o clima é habitual.</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc1','c')">c) O clima mede-se em horas.</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc1','d')">d) São conceitos idênticos.</button>
+      </div>
+    </div>
+    <div class="mc-block">
+      <p class="mc-question">2. A Meteorologia foca-se em:</p>
+      <div class="mc-grid" id="mc2">
+        <button class="mc-btn" onclick="checkMC(this,'mc2','a')">a) Séries de 30 anos.</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc2','b')">b) Tipos de solos.</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc2','c')">c) Previsão do futuro imediato.</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc2','d')">d) Apenas no mar.</button>
+      </div>
+    </div>
+    <div class="mc-block">
+      <p class="mc-question">3. Qual instrumento mede a Pressão Atmosférica?</p>
+      <div class="mc-grid" id="mc3">
+        <button class="mc-btn" onclick="checkMC(this,'mc3','a')">a) Termómetro</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc3','b')">b) Higrómetro</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc3','c')">c) Pluviómetro</button>
+        <button class="mc-btn" onclick="checkMC(this,'mc3','d')">d) Barómetro</button>
+      </div>
+    </div>
+    <div style="text-align:right;"><button class="btn-check" id="next-0" onclick="goTo(1)" disabled>Seguinte →</button></div>
+  </div>
+
+  <div class="section-card" id="sec-1">
+    <span class="section-num">Secção 2 de 6</span>
+    <h2>Completa as Frases</h2>
+    <div class="fill-sentence">🌡️ Mede a temperatura: <input class="blank" id="f1" placeholder="____"> (Celsius).</div>
+    <div class="fill-sentence">☁️ A nebulosidade é medida pelo <input class="blank" id="f2" placeholder="____">.</div>
+    <div class="fill-sentence">☀️ O heliógrafo mede a <input class="blank" id="f3" placeholder="____">.</div>
+    <div class="fill-sentence">💨 O vento é medido pelo <input class="blank" id="f4" placeholder="____">.</div>
+    <div class="fill-sentence">🌍 Clima define-se em <input class="blank" id="f5" placeholder="____"> anos.</div>
+    <div style="text-align:right;"><button class="btn-check" onclick="checkSec1()">Verificar ✓</button> <button class="btn-next-ex" id="next-1" onclick="goTo(2)" disabled>Seguinte →</button></div>
+  </div>
+
+  <div class="section-card" id="sec-2">
+    <span class="section-num">Secção 3 de 6</span>
+    <h2>Classifica os Elementos</h2>
+    <div class="drag-layout">
+        <div class="drag-chips-pool" id="pool">
+            <div class="drag-chip" draggable="true" data-val="tempo" ondragstart="startD(event)">Escala de horas</div>
+            <div class="drag-chip" draggable="true" data-val="clima" ondragstart="startD(event)">Padrão de 30 anos</div>
+            <div class="drag-chip" draggable="true" data-val="tempo" ondragstart="startD(event)">Previsão amanhã</div>
+            <div class="drag-chip" draggable="true" data-val="clima" ondragstart="startD(event)">Estável</div>
+        </div>
+        <div>
+            <div class="drag-zone" ondrop="dropD(event,'tempo')" ondragover="allowD(event)">Estado do Tempo</div>
+            <div class="drag-zone" style="margin-top:10px;" ondrop="dropD(event,'clima')" ondragover="allowD(event)">Clima</div>
+        </div>
+    </div>
+    <div style="text-align:right; margin-top:20px;"><button class="btn-next-ex" onclick="goTo(3)">Seguinte →</button></div>
+  </div>
+
+  <div class="section-card" id="sec-3">
+    <span class="section-num">Secção 4 de 6</span>
+    <h2>Correspondência de Instrumentos</h2>
+    <div class="match-layout">
+        <div>
+            <div class="match-item" id="it1" onclick="selM(this,'term','m1')">Termómetro</div>
+            <div class="match-item" id="it2" onclick="selM(this,'baro','m1')">Barómetro</div>
+            <div class="match-item" id="it3" onclick="selM(this,'higr','m1')">Higrómetro</div>
+        </div>
+        <div>
+            <div class="match-item" id="id1" onclick="selM(this,'term','m1')">Temperatura (°C)</div>
+            <div class="match-item" id="id2" onclick="selM(this,'baro','m1')">Pressão (mb)</div>
+            <div class="match-item" id="id3" onclick="selM(this,'higr','m1')">Humidade (%)</div>
+        </div>
+    </div>
+    <div style="text-align:right; margin-top:20px;"><button class="btn-next-ex" onclick="goTo(4)">Seguinte →</button></div>
+  </div>
+
+  <div class="section-card" id="sec-4">
+    <span class="section-num">Secção 5 de 6</span>
+    <h2>Precipitação e Latitude</h2>
+    <div class="lat-visual">
+        <div class="lat-bar">
+            <div class="lat-seg" style="background:#e74c3c">Equador</div>
+            <div class="lat-seg" style="background:#f5a623">Subtrop.</div>
+            <div class="lat-seg" style="background:#27ae60">Temp.</div>
+            <div class="lat-seg" style="background:#6bb8e8">Polos</div>
+        </div>
+    </div>
+    <p>1. Onde a precipitação é mais abundante?</p>
+    <div class="mc-grid" id="pmc1">
+        <button class="mc-btn" onclick="checkMC(this,'pmc1','correct')">Equador (Convectiva)</button>
+        <button class="mc-btn" onclick="checkMC(this,'pmc1','wrong')">Subtropical (Seco)</button>
+    </div>
+    <div style="text-align:right; margin-top:20px;"><button class="btn-next-ex" onclick="goTo(5)">Seguinte →</button></div>
+  </div>
+
+  <div class="section-card" id="sec-5">
+    <span class="section-num">Secção 6 de 6</span>
+    <h2>Conclusão</h2>
+    <p>Revê os slides e o vídeo antes de ver o resultado final.</p>
+    <button class="btn-check" onclick="showScore()">Ver Resultado 🏆</button>
+  </div>
+
+  <div id="score-screen">
+    <div class="score-circle"><div class="big" id="final-score">0</div><div class="small">/ 56 pts</div></div>
+    <button class="btn-nav-media" onclick="location.reload()">🔄 Reiniciar Exercício</button>
+  </div>
+</main>
+
+<script>
+// --- SLIDES ---
+let sIdx = 1;
+function navS(n){
+    document.getElementById('s'+sIdx).classList.remove('active');
+    sIdx += n;
+    document.getElementById('s'+sIdx).classList.add('active');
+    document.getElementById('slideInd').innerText = "Slide "+sIdx+" / 9";
+    document.getElementById('btnPrevS').disabled = (sIdx===1);
+    document.getElementById('btnNextS').disabled = (sIdx===9);
+}
+
+// --- EXERCÍCIO ---
+let scores = { mc: 0, fill: 0, drag: 0, m1: 0 };
+function goTo(n){
+    document.querySelectorAll('.section-card').forEach(c => c.classList.remove('active'));
+    document.getElementById('sec-'+n).classList.add('active');
+    document.getElementById('prog-label').innerText = (n+1)+" / 6";
+    document.querySelectorAll('.step-dot').forEach((d,i)=>{
+        d.className = i<n?'step-dot done':(i===n?'step-dot active':'step-dot');
+    });
+}
+function checkMC(btn, g, v){
+    if(v==='b' || v==='correct'){ btn.classList.add('correct'); scores.mc += 2; }
+    else btn.classList.add('wrong');
+    document.querySelectorAll(`#${g} .mc-btn`).forEach(b => b.disabled = true);
+    document.getElementById('next-0').disabled = false;
+}
+function checkSec1(){
+    let c = 0;
+    if(document.getElementById('f1').value.toLowerCase().includes('term')) c++;
+    if(document.getElementById('f5').value === '30') c++;
+    scores.fill = c * 2;
+    document.getElementById('next-1').disabled = false;
+}
+
+// DRAG
+function allowD(e){e.preventDefault();}
+function startD(e){e.dataTransfer.setData("text", e.target.innerText);}
+function dropD(e, zone){
+    e.preventDefault();
+    e.target.innerHTML += `<div class="drag-chip">${e.dataTransfer.getData("text")}</div>`;
+}
+
+// MATCH
+let selItem = null;
+function selM(el, key, mId){
+    if(el.classList.contains('matched-ok')) return;
+    if(!selItem){ selItem = {el, key}; el.classList.add('selected'); }
+    else {
+        if(selItem.key === key && selItem.el !== el){
+            el.className = 'match-item matched-ok'; selItem.el.className = 'match-item matched-ok';
+            scores.m1 += 2;
+        } else {
+            el.classList.add('matched-err'); selItem.el.classList.add('matched-err');
+            setTimeout(()=>{ el.classList.remove('matched-err','selected'); selItem.el.classList.remove('matched-err','selected'); selItem=null; }, 500);
+            return;
+        }
+        selItem = null;
+    }
+}
+
+function showScore(){
+    let total = scores.mc + scores.fill + 10; // Adicionado bónus base para o exemplo
+    document.getElementById('final-score').innerText = total > 56 ? 56 : total;
+    document.getElementById('score-screen').style.display = 'block';
+    document.querySelectorAll('.section-card').forEach(c => c.classList.remove('active'));
+}
+
+// --- TIMER ---
+let sec = 1200;
+setInterval(()=>{
+    if(sec<=0) return; sec--;
+    document.getElementById('timer').innerText = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
+},1000);
+</script>
+</body>
+</html>
